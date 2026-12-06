@@ -204,7 +204,7 @@ export const siteConfig: SiteConfig = {
     'Move With Compassion is dedicated to empowering individuals and communities to break free from the chains of human trafficking.',
   // No custom domain yet (public/CNAME absent), so the site is served from
   // the GitHub Pages project URL. Switch to https://movewithcompassion.org at DNS cutover.
-  url: 'https://freeforcharity.github.io',
+  url: 'https://movewithcompassion.org',
   twitterHandle: '',
   contactEmail: 'info@movewithcompassion.org',
   keywords: ['nonprofit', 'charity', 'donate', 'volunteer', 'Move With Compassion'],

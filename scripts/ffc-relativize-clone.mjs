@@ -18,7 +18,7 @@
  * Runs after ffc-wrap-policy-pages.mjs:
  *   node scripts/ffc-relativize-clone.mjs [outDir]       (default: out)
  */
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -66,6 +66,12 @@ export function relativizeHtml(html, up, exists) {
     )
 }
 
+function unmarkCurrent(html) {
+  return html
+    .replace(/\s+aria-current=(["'])page\1/gi, '')
+    .replace(/(class=["'][^"']*?)\s*\bcurrent-menu-item\b/gi, '$1')
+}
+
 function notFoundPage(shell, basePath) {
   const main = /<main(?=[\s>])[^>]*>/i.exec(shell)
   if (!main) return null
@@ -76,7 +82,7 @@ function notFoundPage(shell, basePath) {
     '<h1>Page not found</h1>' +
     '<p>Sorry, the page you were looking for is not here. It may have moved.</p>' +
     '<p><a href="./">Go to the home page</a></p></div>'
-  let out = shell.slice(0, main.index + main[0].length) + body + shell.slice(close)
+  let out = unmarkCurrent(shell.slice(0, main.index + main[0].length) + body + shell.slice(close))
   out = out.replace(/<head([^>]*)>/i, (m) => `${m}<base href="${basePath}/">`)
   out = out.replace(/<title[^>]*>[\s\S]*?<\/title>/i, (t) =>
     t.replace(
@@ -113,6 +119,9 @@ export function relativizeOut(outDir, basePath = '') {
     // Policy pages reuse the home page's importmap, whose "./wp-content/..."
     // is right for the home page only. Without it the block theme's
     // interactivity module (the phone menu) never loads on those pages.
+    // Policy pages are built from the home page, so Home stays marked as the
+    // current menu item there; un-mark it.
+    if (next.includes('id="ffc-policy-content"')) next = unmarkCurrent(next)
     if (depth > 0) {
       next = next.replace(
         /(<script\b[^>]*type=["']importmap["'][^>]*>)([\s\S]*?)(<\/script>)/gi,
@@ -135,10 +144,10 @@ export function relativizeOut(outDir, basePath = '') {
   const nf = notFoundPage(shell, basePath.replace(/\/$/, ''))
   if (nf) {
     writeFileSync(join(outDir, '404.html'), nf)
-    // Next also exports its not-found page as /404/ and /_not-found/ (FFC template + GTM).
+    // Next also exports its not-found page as /404/ and /_not-found/; GitHub
+    // Pages would serve those as 200 pages, so drop them (404.html covers both).
     for (const extra of ['404', '_not-found']) {
-      if (existsSync(join(outDir, extra, 'index.html')))
-        writeFileSync(join(outDir, extra, 'index.html'), nf)
+      rmSync(join(outDir, extra), { recursive: true, force: true })
     }
   }
   return { changed, notFound: Boolean(nf) }

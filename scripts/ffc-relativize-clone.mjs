@@ -133,7 +133,14 @@ export function relativizeOut(outDir, basePath = '') {
   }
   const shell = readFileSync(join(outDir, 'index.html'), 'utf8')
   const nf = notFoundPage(shell, basePath.replace(/\/$/, ''))
-  if (nf) writeFileSync(join(outDir, '404.html'), nf)
+  if (nf) {
+    writeFileSync(join(outDir, '404.html'), nf)
+    // Next also exports its not-found page as /404/ and /_not-found/ (FFC template + GTM).
+    for (const extra of ['404', '_not-found']) {
+      if (existsSync(join(outDir, extra, 'index.html')))
+        writeFileSync(join(outDir, extra, 'index.html'), nf)
+    }
+  }
   return { changed, notFound: Boolean(nf) }
 }
 

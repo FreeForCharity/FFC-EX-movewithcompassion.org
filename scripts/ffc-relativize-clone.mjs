@@ -104,6 +104,12 @@ export function relativizeOut(outDir, basePath = '') {
     if (isNextBuilt(html)) continue
     const depth = rel.split(sep).length - 1
     let next = relativizeHtml(html, '../'.repeat(depth), exists)
+    // WordPress <head> discovery links (RSS feeds, oEmbed, REST, XML-RPC)
+    // point at endpoints a static copy does not have; they only 404.
+    next = next.replace(
+      /<link\b[^>]*\brel=["'](?:alternate|EditURI|https:\/\/api\.w\.org\/)["'][^>]*\bhref=["'][^"']*(?:\/feed\/|\/wp-json\/|xmlrpc\.php)[^"']*["'][^>]*>\s*/gi,
+      ''
+    )
     // Policy pages reuse the home page's importmap, whose "./wp-content/..."
     // is right for the home page only. Without it the block theme's
     // interactivity module (the phone menu) never loads on those pages.
